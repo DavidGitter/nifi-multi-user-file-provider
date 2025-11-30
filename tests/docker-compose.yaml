@@ -1,0 +1,61 @@
+version: '2'
+
+networks:
+  test-network:
+    driver: bridge
+
+services:
+
+  nifi:
+    ports:
+      - 9443:9443
+      - 8443:8443
+    image: apache/nifi:2.6.0
+    volumes:
+      - ./certs/localhost/:/opt/certs/
+      - ./opa/authorizers.xml:/opt/nifi/nifi-current/conf/authorizers.xml
+      - ./opa/opa-authorizer.nar:/opt/nifi/nifi-current/lib/opa-authorizer.nar
+      - ../provider/target/multi-user-file-provider.nar:/opt/nifi/nifi-current/lib/multi-user-file-provider.nar
+      - ../replaced-login-identity-providers.xml:/opt/nifi/nifi-current/conf/replaced-login-identity-providers.xml
+      - ../users-ident.xml:/opt/nifi/nifi-current/conf/users-ident.xml
+    environment:
+      OPA_URI: "http://opa:8181/"
+      OPA_RULE_HEAD: "nifi/allow"
+      NIFI_SECURITY_USER_AUTHORIZER: "opa-authorizer"
+      LOGIN_IDENTITY_PROVIDER_CONFIGURATION_FILE: "./conf/replaced-login-identity-providers.xml"
+      NIFI_SECURITY_USER_LOGIN_IDENTITY_PROVIDER: "multi-user-file-provider"
+    networks:
+      - test-network
+
+  opa:
+    hostname: opa
+    image: openpolicyagent/opa:0.67.0
+    ports:
+      - 8181:8181
+    command: 
+      - "run" 
+      - "--server"
+      - "/policies/nifi_rules.rego"
+
+      - "/policies/nifi_global_policies.rego"
+      - "/policies/nifi_root_policies.rego"
+      - "/policies/nifi_node_policies.rego"
+
+      - "/policies/nifi_global_logic.rego"
+      - "/policies/nifi_component_logic.rego"
+
+      - "/policies/nifi_input.rego"
+      # - "--log-level=debug"
+      - "--set=decision_logs.console=true"
+      - "--set=addr=http://localhost:8181"
+      # - "--tls-cert-file=/opt/certs/public.crt"
+      # - "--tls-private-key-file=/opt/certs/private.key"
+    volumes:
+      - ./opa/rego/:/policies/
+      - ./certs/opa/:/opt/certs/
+    networks:
+      - test-network
+
+volumes:
+  openldap_data:
+    driver: local

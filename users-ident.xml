@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+
+<!-- IMPORTANT: passwords must be SHA265 hashed (upper or lower case letters doesnt matter) -->
+<users>
+  <user>
+    <name>Alice</name>
+    <password>ECD71870D1963316A97E3AC3408C9835AD8CF0F3C1BC703527C30265534F75AE</password>
+  </user>
+  <user>
+    <name>Bob</name>
+    <password>1772D0119CC344F719853B2C032C2921398636766EFD3ED2FFBAD1C798E2BD97</password>
+  </user>
+</users>
